@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: gmail_poc
+      POSTGRES_USER: gmail_poc
+      POSTGRES_PASSWORD: gmail_poc
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gmail_poc -d gmail_poc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
