@@ -68,7 +68,7 @@ npm start
 
 Open `http://localhost:8080` (use `localhost`, not `127.0.0.1`, for Auth0 callback cookie matching).
 
-No `.env` is needed for now. To change the defaults, copy `.env.example` to `.env` and never commit it.
+The app starts without a `.env`, but connecting Gmail needs one with the Auth0 values. Copy `.env.example` to `.env`, fill it in, and never commit it. See section 3 of [`PLAN.md`](PLAN.md) for the Auth0 and Google setup.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -78,6 +78,30 @@ No `.env` is needed for now. To change the defaults, copy `.env.example` to `.en
 | `AUTH0_CONNECTION` | `google-inbox-readonly` | Auth0 connection for Gmail (Phase 2) |
 | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` | None | Phase 2. Set all four or none |
 | `TOKEN_MODE` | `refresh-token` | How Google tokens are obtained (Phases 2 and 3) |
+
+## Try it
+
+Requires `jq` and the Auth0 values in `.env`.
+
+1. Open `http://localhost:8080`, click **Connect mailbox**, log in and approve Gmail access. The first scan runs right away and covers the last 7 days.
+2. Send that mailbox an email with an attachment, then scan it. This uses the most recently connected mailbox:
+
+   ```sh
+   ID=$(curl -s localhost:8080/api/connections | jq -r '.[0].id')
+   curl -s -X POST localhost:8080/api/connections/$ID/scan | jq
+   ```
+
+   A successful scan shows `"skipped": false` and no `code`.
+3. Check the latest scans:
+
+   ```sh
+   docker compose exec postgres psql -U gmail_poc -d gmail_poc \
+     -c "select trigger, status, listed, inserted, error_code from scan_run order by started_at desc limit 5"
+   ```
+
+   `listed` is how many messages Gmail returned, and `inserted` is how many were new.
+
+To scan automatically, set `SCAN_ENABLED=true` in `.env` and restart the app.
 
 ## Endpoints
 
